@@ -1,0 +1,12 @@
+# Environment with secrets
+.env
+
+# Never commit keys
+*.key
+*.pem
+private_key*
+validator_key*
+
+# Data
+data/
+*.db

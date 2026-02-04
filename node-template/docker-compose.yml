@@ -1,0 +1,49 @@
+# SLIM-CHAIN Node Template
+# Use this to join an existing SLIM-CHAIN network
+#
+# 1. Copy .env.example to .env
+# 2. Configure CHAIN_ID and PEERS from the network operator
+# 3. Run: docker-compose up -d
+
+version: '3.8'
+
+services:
+  slim-node:
+    image: ghcr.io/matteuccimarco/slim-chain:latest
+    # Or build locally:
+    # build:
+    #   context: ..
+    #   dockerfile: Dockerfile
+    container_name: slim-node
+    hostname: slim-node
+    env_file:
+      - .env
+    environment:
+      - RUST_LOG=${RUST_LOG:-info}
+      - NODE_ID=${NODE_ID:-node-1}
+      - DATA_DIR=/data
+      - RPC_PORT=8545
+      - P2P_PORT=30303
+      - CHAIN_ID=${CHAIN_ID}
+      - PEERS=${PEERS}
+      - VALIDATOR_MODE=${VALIDATOR_MODE:-false}
+      - VALIDATOR_KEY=${VALIDATOR_KEY:-}
+      - IS_GENESIS=false
+    ports:
+      # RPC endpoint
+      - "${RPC_PORT:-8545}:8545"
+      # P2P networking
+      - "${P2P_PORT:-30303}:30303"
+    volumes:
+      - slim-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8545/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  slim-data:
+    name: slim-chain-data

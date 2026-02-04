@@ -1,0 +1,178 @@
+# SLIM-CHAIN Multi-Node Demo
+# Run with: docker-compose up -d
+
+version: '3.8'
+
+services:
+  # Node 1 - Genesis Validator (Leader)
+  slim-node-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: slim-node-1
+    hostname: slim-node-1
+    environment:
+      - RUST_LOG=info
+      - NODE_ID=node-1
+      - DATA_DIR=/data
+      - RPC_PORT=8545
+      - P2P_PORT=30303
+      - VALIDATOR_MODE=true
+      - IS_GENESIS=true
+      - CHAIN_ID=slim-testnet-1
+      - PEERS=slim-node-2:30303,slim-node-3:30303
+      # Genesis validator private key (demo only!)
+      - VALIDATOR_KEY=0x1111111111111111111111111111111111111111111111111111111111111111
+    ports:
+      - "8545:8545"   # RPC (SLIM-RPC + JSON-RPC)
+      - "30303:30303" # P2P
+    volumes:
+      - slim-data-1:/data
+    networks:
+      - slim-network
+    restart: unless-stopped
+
+  # Node 2 - Validator
+  slim-node-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: slim-node-2
+    hostname: slim-node-2
+    environment:
+      - RUST_LOG=info
+      - NODE_ID=node-2
+      - DATA_DIR=/data
+      - RPC_PORT=8545
+      - P2P_PORT=30303
+      - VALIDATOR_MODE=true
+      - IS_GENESIS=false
+      - CHAIN_ID=slim-testnet-1
+      - PEERS=slim-node-1:30303,slim-node-3:30303
+      - VALIDATOR_KEY=0x2222222222222222222222222222222222222222222222222222222222222222
+    ports:
+      - "8546:8545"
+      - "30304:30303"
+    volumes:
+      - slim-data-2:/data
+    networks:
+      - slim-network
+    depends_on:
+      - slim-node-1
+    restart: unless-stopped
+
+  # Node 3 - Validator
+  slim-node-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: slim-node-3
+    hostname: slim-node-3
+    environment:
+      - RUST_LOG=info
+      - NODE_ID=node-3
+      - DATA_DIR=/data
+      - RPC_PORT=8545
+      - P2P_PORT=30303
+      - VALIDATOR_MODE=true
+      - IS_GENESIS=false
+      - CHAIN_ID=slim-testnet-1
+      - PEERS=slim-node-1:30303,slim-node-2:30303
+      - VALIDATOR_KEY=0x3333333333333333333333333333333333333333333333333333333333333333
+    ports:
+      - "8547:8545"
+      - "30305:30303"
+    volumes:
+      - slim-data-3:/data
+    networks:
+      - slim-network
+    depends_on:
+      - slim-node-1
+    restart: unless-stopped
+
+  # Node 4 - Observer (non-validator, read-only)
+  slim-observer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: slim-observer
+    hostname: slim-observer
+    environment:
+      - RUST_LOG=info
+      - NODE_ID=observer-1
+      - DATA_DIR=/data
+      - RPC_PORT=8545
+      - P2P_PORT=30303
+      - VALIDATOR_MODE=false
+      - IS_GENESIS=false
+      - CHAIN_ID=slim-testnet-1
+      - PEERS=slim-node-1:30303,slim-node-2:30303,slim-node-3:30303
+    ports:
+      - "8548:8545"
+      - "30306:30303"
+    volumes:
+      - slim-data-observer:/data
+    networks:
+      - slim-network
+    depends_on:
+      - slim-node-1
+      - slim-node-2
+      - slim-node-3
+    restart: unless-stopped
+
+  # SLIM-RPC Gateway (optional - bridges JSON-RPC to SLIM-RPC)
+  slim-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: slim-gateway
+    hostname: slim-gateway
+    environment:
+      - RUST_LOG=info
+      - GATEWAY_PORT=8080
+      - UPSTREAM_NODES=slim-node-1:8545,slim-node-2:8545,slim-node-3:8545
+      - LOAD_BALANCE=round-robin
+    ports:
+      - "8080:8080"
+    networks:
+      - slim-network
+    depends_on:
+      - slim-node-1
+      - slim-node-2
+      - slim-node-3
+    restart: unless-stopped
+
+  # WebSocket P2P Bridge - Allows external nodes to connect via WSS
+  slim-ws-bridge:
+    build:
+      context: ./ws-bridge
+      dockerfile: Dockerfile
+    container_name: slim-ws-bridge
+    hostname: slim-ws-bridge
+    environment:
+      - WS_PORT=8080
+      - TARGET_NODE=http://slim-node-1:8545
+      - POLL_INTERVAL=2000
+    ports:
+      - "9280:8080"  # Expose on port 9280 for HAProxy
+    networks:
+      - slim-network
+    depends_on:
+      - slim-node-1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  slim-network:
+    external: true
+    name: toon-hub_slim-network
+
+volumes:
+  slim-data-1:
+  slim-data-2:
+  slim-data-3:
+  slim-data-observer:

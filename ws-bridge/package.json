@@ -1,0 +1,13 @@
+{
+  "name": "slim-ws-bridge",
+  "version": "1.0.0",
+  "description": "WebSocket to TCP bridge for SLIM-CHAIN P2P",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

@@ -1,0 +1,46 @@
+# SLIM-RPC Gateway Dockerfile
+# Converts JSON-RPC to SLIM-RPC and load balances requests
+
+FROM rust:1.75-bookworm AS builder
+
+WORKDIR /app
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    clang \
+    libclang-dev \
+    cmake \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy and build the same project (gateway mode)
+COPY Cargo.toml Cargo.lock* ./
+RUN mkdir src && \
+    echo "fn main() {}" > src/main.rs && \
+    cargo build --release && \
+    rm -rf src
+
+COPY src ./src
+RUN touch src/main.rs && cargo build --release
+
+FROM debian:bookworm-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    libssl3 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/target/release/slim-chain /app/slim-gateway
+
+ENV RUST_LOG=info
+ENV GATEWAY_MODE=true
+ENV GATEWAY_PORT=8080
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["/app/slim-gateway"]

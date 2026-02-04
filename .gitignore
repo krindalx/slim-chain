@@ -1,0 +1,58 @@
+# Credentials - NEVER COMMIT
+credentials.txt
+*.credentials
+secrets.txt
+*.secret
+
+# Environment files with secrets
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Validator keys
+*.key
+validator_key*
+private_key*
+
+# Build artifacts
+target/
+dist/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Data directories
+data/
+/data
+*.db
+*.sst
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temp files
+tmpclaude-*
+*.tmp
+*.temp
+
+# Node modules (for gateway)
+node_modules/
+package-lock.json
+
+# Rust
+Cargo.lock
+
+# Docker volumes
+docker-data/
+volumes/

@@ -1,0 +1,14 @@
+{
+  "name": "slim-light-node",
+  "version": "1.0.0",
+  "description": "SLIM-CHAIN Light Node - Connects to mainnet via WebSocket bridge",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0",
+    "better-sqlite3": "^11.0.0"
+  }
+}
